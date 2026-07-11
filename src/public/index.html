@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="教育机构学生信息登记系统" />
+    <title>启航教育 · 学生信息登记</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main id="login-view" class="login-shell">
+      <section class="login-card">
+        <div class="brand-mark" aria-hidden="true">启</div>
+        <p class="eyebrow">EDUCATION OPERATIONS</p>
+        <h1>学生信息登记系统</h1>
+        <p class="muted">集中维护学生档案、监护人资料与入学状态。</p>
+        <form id="login-form" class="form-stack">
+          <label>邮箱<input name="email" type="email" placeholder="admin@example.com" required /></label>
+          <label>密码<input name="password" type="password" placeholder="请输入密码" required minlength="8" /></label>
+          <button class="button primary" type="submit">登录工作台</button>
+        </form>
+        <p class="hint">开发环境管理员：<code>admin@example.com</code> / <code>ChangeMe123!</code></p>
+        <p id="login-error" class="form-error" role="alert"></p>
+      </section>
+    </main>
+
+    <main id="app-view" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="logo"><span>启</span><strong>启航教育</strong></div>
+        <nav aria-label="主导航">
+          <a class="nav-item active" href="#dashboard">概览</a>
+          <a class="nav-item" href="#students">学生档案</a>
+        </nav>
+        <div class="sidebar-footer">
+          <span id="current-user">—</span>
+          <button id="logout-button" class="text-button" type="button">退出登录</button>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">STUDENT REGISTRY</p>
+            <h1>学生档案工作台</h1>
+          </div>
+          <button id="new-student-button" class="button primary" type="button">+ 新建学生档案</button>
+        </header>
+
+        <section id="dashboard" class="metric-grid" aria-label="学生状态统计">
+          <article class="metric-card"><span>学生总数</span><strong id="metric-total">—</strong></article>
+          <article class="metric-card accent-blue"><span>在读</span><strong id="metric-active">—</strong></article>
+          <article class="metric-card accent-amber"><span>意向报名</span><strong id="metric-prospective">—</strong></article>
+          <article class="metric-card accent-green"><span>已结业</span><strong id="metric-graduated">—</strong></article>
+        </section>
+
+        <section id="students" class="content-card">
+          <div class="section-heading">
+            <div><h2>学生档案</h2><p>可按姓名、学号、联系方式或状态查找。</p></div>
+            <span id="student-count" class="count-chip">0 条记录</span>
+          </div>
+          <div class="filters">
+            <label class="search-field"><span>⌕</span><input id="search-input" type="search" placeholder="搜索姓名、学号、邮箱或电话" /></label>
+            <select id="status-filter" aria-label="按状态筛选">
+              <option value="">全部状态</option>
+              <option value="active">在读</option>
+              <option value="prospective">意向报名</option>
+              <option value="graduated">已结业</option>
+              <option value="withdrawn">已退学</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>学生</th><th>学号</th><th>班级 / 项目</th><th>监护人</th><th>入学日期</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="students-table"></tbody>
+            </table>
+          </div>
+          <div class="pagination"><button id="prev-page" class="button secondary" type="button">上一页</button><span id="page-info">第 1 页</span><button id="next-page" class="button secondary" type="button">下一页</button></div>
+        </section>
+      </section>
+    </main>
+
+    <div id="student-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="student-form-title">
+      <div class="modal-card">
+        <div class="modal-heading"><div><p class="eyebrow">STUDENT PROFILE</p><h2 id="student-form-title">新建学生档案</h2></div><button id="close-modal" class="icon-button" type="button" aria-label="关闭">×</button></div>
+        <form id="student-form">
+          <input id="student-id" type="hidden" />
+          <div class="form-grid">
+            <label>姓名 <b>*</b><input name="fullName" required minlength="2" maxlength="100" /></label>
+            <label>性别<select name="gender"><option value="">未填写</option><option value="male">男</option><option value="female">女</option><option value="undisclosed">不透露</option></select></label>
+            <label>出生日期<input name="dateOfBirth" type="date" /></label>
+            <label>学生邮箱<input name="email" type="email" /></label>
+            <label>学生电话<input name="phone" maxlength="30" /></label>
+            <label>入学日期<input name="enrollmentDate" type="date" /></label>
+            <label>就读项目<input name="program" placeholder="例如：少儿英语" maxlength="100" /></label>
+            <label>班级<input name="className" placeholder="例如：2026 春季 A 班" maxlength="100" /></label>
+            <label>档案状态<select name="status"><option value="active">在读</option><option value="prospective">意向报名</option><option value="graduated">已结业</option><option value="withdrawn">已退学</option></select></label>
+            <label>监护人姓名<input name="guardianName" maxlength="100" /></label>
+            <label>与学生关系<input name="guardianRelation" placeholder="例如：母亲" maxlength="50" /></label>
+            <label>监护人电话<input name="guardianPhone" maxlength="30" /></label>
+            <label class="full-width">地址<input name="address" maxlength="300" /></label>
+            <label class="full-width">备注<textarea name="notes" rows="3" maxlength="2000" placeholder="仅登记与教务服务直接相关的信息"></textarea></label>
+          </div>
+          <p id="student-form-error" class="form-error" role="alert"></p>
+          <div class="modal-actions"><button id="cancel-modal" class="button secondary" type="button">取消</button><button class="button primary" type="submit">保存档案</button></div>
+        </form>
+      </div>
+    </div>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
+import { join } from 'path';
+import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { PrismaService } from './common/database/prisma.service';
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const configService = app.get(ConfigService);
+  const prismaService = app.get(PrismaService);
+
+  app.use(helmet());
+  app.useStaticAssets(join(__dirname, 'public'));
+  app.enableCors({
+    origin: configService.get<string[]>('corsOrigin', ['http://localhost:3000']),
+    credentials: true,
+  });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.useGlobalInterceptors(new ResponseInterceptor());
+  app.useGlobalFilters(new AllExceptionsFilter());
+  await prismaService.enableShutdownHooks(app);
+
+  const port = configService.get<number>('port', 3000);
+  await app.listen(port);
+  console.log(`Student management API listening on port ${port}`);
+}
+
+void bootstrap();

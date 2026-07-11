@@ -1,0 +1,78 @@
+import { Gender, StudentStatus } from '@prisma/client';
+import {
+  IsDateString,
+  IsEmail,
+  IsEnum,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+export class CreateStudentDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  fullName!: string;
+
+  @IsOptional()
+  @IsEnum(Gender)
+  gender?: Gender;
+
+  @IsOptional()
+  @IsDateString()
+  dateOfBirth?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  address?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  guardianName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  guardianPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  guardianRelation?: string;
+
+  @IsOptional()
+  @IsDateString()
+  enrollmentDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  program?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  className?: string;
+
+  @IsOptional()
+  @IsEnum(StudentStatus)
+  status?: StudentStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
+}

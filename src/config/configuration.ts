@@ -1,0 +1,44 @@
+import * as Joi from 'joi';
+
+export interface AppConfig {
+  nodeEnv: string;
+  port: number;
+  corsOrigin: string[];
+  jwtAccessSecret: string;
+  jwtRefreshSecret: string;
+  jwtAccessExpiresIn: string;
+  jwtRefreshExpiresIn: string;
+}
+
+export const envValidationSchema = Joi.object({
+  NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
+  PORT: Joi.number().port().default(3000),
+  CORS_ORIGIN: Joi.string().default('http://localhost:3000'),
+  JWT_ACCESS_SECRET: Joi.string().min(32).required(),
+  JWT_REFRESH_SECRET: Joi.string().min(32).required(),
+  JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
+  JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
+  DATABASE_URL: Joi.string().uri({ scheme: ['postgresql', 'postgres'] }).required(),
+  POSTGRES_USER: Joi.string().optional(),
+  POSTGRES_PASSWORD: Joi.string().optional(),
+  POSTGRES_DB: Joi.string().optional(),
+  POSTGRES_PORT: Joi.number().port().optional(),
+  SEED_ADMIN_EMAIL: Joi.string().email().optional(),
+  SEED_ADMIN_PASSWORD: Joi.string().min(8).optional(),
+  SEED_ADMIN_USERNAME: Joi.string().max(80).optional(),
+});
+
+export function createAppConfig(env: Record<string, string | undefined>): AppConfig {
+  return {
+    nodeEnv: env.NODE_ENV ?? 'development',
+    port: Number(env.PORT ?? 3000),
+    corsOrigin: (env.CORS_ORIGIN ?? 'http://localhost:3000')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    jwtAccessSecret: env.JWT_ACCESS_SECRET as string,
+    jwtRefreshSecret: env.JWT_REFRESH_SECRET as string,
+    jwtAccessExpiresIn: env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+    jwtRefreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+  };
+}

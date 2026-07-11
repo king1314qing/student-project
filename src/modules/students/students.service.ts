@@ -1,0 +1,153 @@
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { Prisma, Student, StudentStatus } from '@prisma/client';
+import { ErrorCode } from '../../common/constants/error-codes';
+import { AppError } from '../../common/errors/app-error';
+import { CreateStudentDto } from './dto/create-student.dto';
+import { ListStudentsDto } from './dto/list-students.dto';
+import { UpdateStudentDto } from './dto/update-student.dto';
+import { StudentsRepository } from './students.repository';
+
+@Injectable()
+export class StudentsService {
+  constructor(private readonly studentsRepository: StudentsRepository) {}
+
+  async create(dto: CreateStudentDto): Promise<Student> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.studentsRepository.create({
+          ...this.toData(dto),
+          studentNumber: this.generateStudentNumber(),
+        } as Prisma.StudentCreateInput);
+      } catch (error: unknown) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          const target = String(error.meta?.target ?? '');
+          if (target.includes('email')) {
+            throw new AppError(
+              ErrorCode.StudentEmailAlreadyExists,
+              'A student with this email already exists',
+              HttpStatus.CONFLICT,
+            );
+          }
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new AppError(ErrorCode.InternalServerError, 'Could not allocate student number', 500);
+  }
+
+  async list(query: ListStudentsDto) {
+    const where = this.buildWhere(query);
+    const [items, total] = await Promise.all([
+      this.studentsRepository.findMany(where, (query.page - 1) * query.pageSize, query.pageSize),
+      this.studentsRepository.count(where),
+    ]);
+    return {
+      items,
+      pagination: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / query.pageSize)),
+      },
+    };
+  }
+
+  async findOne(id: string): Promise<Student> {
+    const student = await this.studentsRepository.findById(id);
+    if (!student) {
+      throw new AppError(ErrorCode.StudentNotFound, 'Student was not found', HttpStatus.NOT_FOUND);
+    }
+    return student;
+  }
+
+  async update(id: string, dto: UpdateStudentDto): Promise<Student> {
+    await this.findOne(id);
+    try {
+      return await this.studentsRepository.update(id, this.toData(dto));
+    } catch (error: unknown) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new AppError(
+          ErrorCode.StudentEmailAlreadyExists,
+          'A student with this email already exists',
+          HttpStatus.CONFLICT,
+        );
+      }
+      throw error;
+    }
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.findOne(id);
+    await this.studentsRepository.softDelete(id);
+  }
+
+  async dashboard() {
+    const counts = await this.studentsRepository.statusCounts();
+    const byStatus = Object.values(StudentStatus).reduce(
+      (summary, status) => ({ ...summary, [status]: 0 }),
+      {} as Record<StudentStatus, number>,
+    );
+    for (const record of counts) byStatus[record.status] = record._count._all;
+    return {
+      total: Object.values(byStatus).reduce((sum, count) => sum + count, 0),
+      byStatus,
+    };
+  }
+
+  private buildWhere(query: ListStudentsDto): Prisma.StudentWhereInput {
+    const search = query.search?.trim();
+    return {
+      deletedAt: null,
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.className ? { className: { equals: query.className.trim(), mode: 'insensitive' } } : {}),
+      ...(search
+        ? {
+            OR: [
+              { fullName: { contains: search, mode: 'insensitive' } },
+              { studentNumber: { contains: search, mode: 'insensitive' } },
+              { email: { contains: search, mode: 'insensitive' } },
+              { phone: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+  }
+
+  private toData(dto: Partial<CreateStudentDto>): Prisma.StudentUncheckedUpdateInput {
+    return {
+      ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}),
+      ...(dto.gender !== undefined ? { gender: dto.gender } : {}),
+      ...(dto.dateOfBirth !== undefined ? { dateOfBirth: new Date(dto.dateOfBirth) } : {}),
+      ...(dto.email !== undefined ? { email: this.normalizeEmail(dto.email) } : {}),
+      ...(dto.phone !== undefined ? { phone: this.trimOptional(dto.phone) } : {}),
+      ...(dto.address !== undefined ? { address: this.trimOptional(dto.address) } : {}),
+      ...(dto.guardianName !== undefined ? { guardianName: this.trimOptional(dto.guardianName) } : {}),
+      ...(dto.guardianPhone !== undefined ? { guardianPhone: this.trimOptional(dto.guardianPhone) } : {}),
+      ...(dto.guardianRelation !== undefined
+        ? { guardianRelation: this.trimOptional(dto.guardianRelation) }
+        : {}),
+      ...(dto.enrollmentDate !== undefined ? { enrollmentDate: new Date(dto.enrollmentDate) } : {}),
+      ...(dto.program !== undefined ? { program: this.trimOptional(dto.program) } : {}),
+      ...(dto.className !== undefined ? { className: this.trimOptional(dto.className) } : {}),
+      ...(dto.status !== undefined ? { status: dto.status } : {}),
+      ...(dto.notes !== undefined ? { notes: this.trimOptional(dto.notes) } : {}),
+    };
+  }
+
+  private trimOptional(value: string): string | null {
+    const normalized = value.trim();
+    return normalized || null;
+  }
+
+  private normalizeEmail(value: string): string | null {
+    const normalized = value.trim();
+    return normalized ? normalized.toLowerCase() : null;
+  }
+
+  private generateStudentNumber(): string {
+    const year = new Date().getFullYear();
+    const randomPart = Math.floor(100000 + Math.random() * 900000);
+    return `STU-${year}-${randomPart}`;
+  }
+}

@@ -1,0 +1,76 @@
+const state = { accessToken: sessionStorage.getItem('accessToken'), refreshToken: sessionStorage.getItem('refreshToken'), user: null, page: 1, totalPages: 1, students: [] };
+const statusLabel = { active: '在读', prospective: '意向报名', graduated: '已结业', withdrawn: '已退学' };
+
+const $ = (selector) => document.querySelector(selector);
+const loginView = $('#login-view');
+const appView = $('#app-view');
+const modal = $('#student-modal');
+
+function setVisible(element, visible) { element.classList.toggle('hidden', !visible); }
+function showToast(message) { const toast = $('#toast'); toast.textContent = message; setVisible(toast, true); window.setTimeout(() => setVisible(toast, false), 2800); }
+function readError(payload) { return payload?.error?.message || '请求未能完成，请稍后再试。'; }
+
+async function request(path, options = {}, retry = true) {
+  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+  if (state.accessToken) headers.Authorization = `Bearer ${state.accessToken}`;
+  const response = await fetch(path, { ...options, headers });
+  if (response.status === 401 && retry && state.refreshToken && path !== '/auth/refresh') {
+    const refreshed = await refreshSession();
+    if (refreshed) return request(path, options, false);
+  }
+  if (response.status === 204) return null;
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.success) throw new Error(readError(payload));
+  return payload.data;
+}
+
+async function refreshSession() {
+  try {
+    const response = await fetch('/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: state.refreshToken }) });
+    const payload = await response.json();
+    if (!response.ok || !payload.success) throw new Error();
+    applyTokens(payload.data);
+    return true;
+  } catch { signOut(false); return false; }
+}
+
+function applyTokens(data) { state.accessToken = data.accessToken; state.refreshToken = data.refreshToken; state.user = data.user; sessionStorage.setItem('accessToken', state.accessToken); sessionStorage.setItem('refreshToken', state.refreshToken); }
+function signOut(shouldRevoke = true) { const token = state.refreshToken; state.accessToken = null; state.refreshToken = null; state.user = null; sessionStorage.removeItem('accessToken'); sessionStorage.removeItem('refreshToken'); setVisible(appView, false); setVisible(loginView, true); if (shouldRevoke && token) fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: token }) }); }
+
+function formatDate(value) { return value ? new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' }).format(new Date(value)) : '—'; }
+function dateInput(value) { return value ? new Date(value).toISOString().slice(0, 10) : ''; }
+function emptyToUndefined(value) { const trimmed = typeof value === 'string' ? value.trim() : value; return trimmed === '' ? undefined : trimmed; }
+
+async function loadDashboard() { const data = await request('/students/dashboard'); $('#metric-total').textContent = data.total; $('#metric-active').textContent = data.byStatus.active; $('#metric-prospective').textContent = data.byStatus.prospective; $('#metric-graduated').textContent = data.byStatus.graduated; }
+async function loadStudents() {
+  const params = new URLSearchParams({ page: String(state.page), pageSize: '10' });
+  const search = $('#search-input').value.trim(); const status = $('#status-filter').value;
+  if (search) params.set('search', search); if (status) params.set('status', status);
+  const data = await request(`/students?${params}`); state.students = data.items; state.totalPages = data.pagination.totalPages;
+  $('#student-count').textContent = `${data.pagination.total} 条记录`; $('#page-info').textContent = `第 ${data.pagination.page} / ${data.pagination.totalPages} 页`; $('#prev-page').disabled = state.page <= 1; $('#next-page').disabled = state.page >= state.totalPages;
+  renderStudents(data.items);
+}
+function renderStudents(students) {
+  const tbody = $('#students-table'); tbody.replaceChildren();
+  if (!students.length) { const row = document.createElement('tr'); const cell = document.createElement('td'); cell.colSpan = 7; cell.textContent = '暂无匹配的学生档案'; cell.style.textAlign = 'center'; cell.style.padding = '34px'; cell.style.color = '#6b7280'; row.append(cell); tbody.append(row); return; }
+  students.forEach((student) => { const row = document.createElement('tr');
+    row.innerHTML = `<td><span class="student-name"></span><span class="student-contact"></span></td><td></td><td></td><td></td><td></td><td><span class="status"></span></td><td><div class="row-actions"><button class="small-action" type="button">编辑</button><button class="small-action danger" type="button">归档</button></div></td>`;
+    const cells = row.querySelectorAll('td'); cells[0].querySelector('.student-name').textContent = student.fullName; cells[0].querySelector('.student-contact').textContent = student.email || student.phone || '未填写联系方式'; cells[1].textContent = student.studentNumber; cells[2].textContent = [student.className, student.program].filter(Boolean).join(' · ') || '—'; cells[3].textContent = [student.guardianName, student.guardianPhone].filter(Boolean).join(' · ') || '—'; cells[4].textContent = formatDate(student.enrollmentDate); const badge = cells[5].querySelector('.status'); badge.textContent = statusLabel[student.status]; badge.classList.add(`status-${student.status}`);
+    row.querySelector('.small-action').addEventListener('click', () => openStudentModal(student)); row.querySelector('.danger').addEventListener('click', () => archiveStudent(student)); tbody.append(row);
+  });
+}
+function openStudentModal(student) {
+  const form = $('#student-form'); form.reset(); $('#student-form-error').textContent = ''; $('#student-id').value = student?.id || ''; $('#student-form-title').textContent = student ? `编辑：${student.fullName}` : '新建学生档案';
+  const fields = ['fullName','gender','email','phone','address','guardianName','guardianPhone','guardianRelation','program','className','status','notes']; fields.forEach((name) => { form.elements[name].value = student?.[name] || ''; }); form.elements.dateOfBirth.value = dateInput(student?.dateOfBirth); form.elements.enrollmentDate.value = dateInput(student?.enrollmentDate) || new Date().toISOString().slice(0, 10); setVisible(modal, true); form.elements.fullName.focus();
+}
+function closeStudentModal() { setVisible(modal, false); }
+async function archiveStudent(student) { if (!window.confirm(`确认归档 ${student.fullName} 的学生档案吗？`)) return; try { await request(`/students/${student.id}`, { method: 'DELETE' }); showToast('学生档案已归档'); await Promise.all([loadStudents(), loadDashboard()]); } catch (error) { showToast(error.message); } }
+async function bootWorkspace() { const me = await request('/auth/me'); state.user = me; $('#current-user').textContent = `${me.username || me.email} · ${me.role === 'admin' ? '管理员' : '成员'}`; setVisible(loginView, false); setVisible(appView, true); await Promise.all([loadDashboard(), loadStudents()]); }
+
+$('#login-form').addEventListener('submit', async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); const error = $('#login-error'); error.textContent = ''; try { const result = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email: form.get('email'), password: form.get('password') }) }); applyTokens(result); await bootWorkspace(); } catch (err) { error.textContent = err.message; } });
+$('#logout-button').addEventListener('click', () => signOut()); $('#new-student-button').addEventListener('click', () => openStudentModal()); $('#close-modal').addEventListener('click', closeStudentModal); $('#cancel-modal').addEventListener('click', closeStudentModal);
+modal.addEventListener('click', (event) => { if (event.target === modal) closeStudentModal(); });
+$('#student-form').addEventListener('submit', async (event) => { event.preventDefault(); const form = event.currentTarget; const id = $('#student-id').value; const data = Object.fromEntries(new FormData(form).entries()); Object.keys(data).forEach((key) => { data[key] = emptyToUndefined(data[key]); }); const error = $('#student-form-error'); error.textContent = ''; try { await request(id ? `/students/${id}` : '/students', { method: id ? 'PATCH' : 'POST', body: JSON.stringify(data) }); closeStudentModal(); showToast(id ? '学生档案已更新' : '学生档案已创建'); await Promise.all([loadStudents(), loadDashboard()]); } catch (err) { error.textContent = err.message; } });
+let searchTimer; $('#search-input').addEventListener('input', () => { window.clearTimeout(searchTimer); searchTimer = window.setTimeout(() => { state.page = 1; loadStudents().catch((error) => showToast(error.message)); }, 260); }); $('#status-filter').addEventListener('change', () => { state.page = 1; loadStudents().catch((error) => showToast(error.message)); }); $('#prev-page').addEventListener('click', () => { if (state.page > 1) { state.page -= 1; loadStudents().catch((error) => showToast(error.message)); } }); $('#next-page').addEventListener('click', () => { if (state.page < state.totalPages) { state.page += 1; loadStudents().catch((error) => showToast(error.message)); } });
+
+if (state.accessToken) bootWorkspace().catch(() => signOut(false));
