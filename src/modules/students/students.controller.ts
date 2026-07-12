@@ -58,4 +58,10 @@ export class StudentsController {
   async remove(@Param('id') id: string): Promise<void> {
     await this.studentsService.remove(id);
   }
+
+  @Post(':id/restore')
+  @Roles(UserRole.admin)
+  restore(@Param('id') id: string) {
+    return this.studentsService.restore(id);
+  }
 }

@@ -82,6 +82,15 @@ export class StudentsService {
     await this.studentsRepository.softDelete(id);
   }
 
+  async restore(id: string): Promise<Student> {
+    const student = await this.studentsRepository.findByIdIncludingArchived(id);
+    if (!student) {
+      throw new AppError(ErrorCode.StudentNotFound, 'Student was not found', HttpStatus.NOT_FOUND);
+    }
+    if (!student.deletedAt) return student;
+    return this.studentsRepository.restore(id);
+  }
+
   async dashboard() {
     const counts = await this.studentsRepository.statusCounts();
     const byStatus = Object.values(StudentStatus).reduce(
@@ -98,7 +107,7 @@ export class StudentsService {
   private buildWhere(query: ListStudentsDto): Prisma.StudentWhereInput {
     const search = query.search?.trim();
     return {
-      deletedAt: null,
+      deletedAt: query.includeArchived ? { not: null } : null,
       ...(query.status ? { status: query.status } : {}),
       ...(query.className ? { className: { equals: query.className.trim(), mode: 'insensitive' } } : {}),
       ...(search

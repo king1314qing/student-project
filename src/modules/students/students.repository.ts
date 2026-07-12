@@ -14,6 +14,10 @@ export class StudentsRepository {
     return this.prisma.student.findFirst({ where: { id, deletedAt: null } });
   }
 
+  findByIdIncludingArchived(id: string): Promise<Student | null> {
+    return this.prisma.student.findUnique({ where: { id } });
+  }
+
   findMany(where: Prisma.StudentWhereInput, skip: number, take: number): Promise<Student[]> {
     return this.prisma.student.findMany({
       where,
@@ -35,6 +39,13 @@ export class StudentsRepository {
     return this.prisma.student.update({
       where: { id },
       data: { deletedAt: new Date() },
+    });
+  }
+
+  restore(id: string): Promise<Student> {
+    return this.prisma.student.update({
+      where: { id },
+      data: { deletedAt: null },
     });
   }
 
