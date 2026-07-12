@@ -138,6 +138,7 @@ export class StudentsService {
         : {}),
       ...(dto.enrollmentDate !== undefined ? { enrollmentDate: new Date(dto.enrollmentDate) } : {}),
       ...(dto.program !== undefined ? { program: this.trimOptional(dto.program) } : {}),
+      ...(dto.courseHours !== undefined ? { courseHours: dto.courseHours } : {}),
       ...(dto.className !== undefined ? { className: this.trimOptional(dto.className) } : {}),
       ...(dto.schoolName !== undefined ? { schoolName: this.trimOptional(dto.schoolName) } : {}),
       ...(dto.gradeLevel !== undefined ? { gradeLevel: this.trimOptional(dto.gradeLevel) } : {}),

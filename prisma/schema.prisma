@@ -71,6 +71,7 @@ model Student {
   guardianRelation String?       @map("guardian_relation")
   enrollmentDate   DateTime      @default(now()) @map("enrollment_date") @db.Date
   program          String?
+  courseHours      Int?          @map("course_hours")
   className        String?       @map("class_name")
   schoolName       String?       @map("school_name")
   gradeLevel       String?       @map("grade_level")

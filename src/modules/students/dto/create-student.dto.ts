@@ -1,11 +1,15 @@
 import { Gender, StudentStatus } from '@prisma/client';
+import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEmail,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
@@ -66,6 +70,13 @@ export class CreateStudentDto {
   @IsString()
   @MaxLength(100)
   className?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  courseHours?: number;
 
   @IsOptional()
   @IsString()
