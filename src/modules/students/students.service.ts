@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { Prisma, Student, StudentStatus } from '@prisma/client';
 import { ErrorCode } from '../../common/constants/error-codes';
 import { AppError } from '../../common/errors/app-error';
+import { AuditService } from '../audit/audit.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { ListStudentsDto } from './dto/list-students.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
@@ -9,15 +10,20 @@ import { StudentsRepository } from './students.repository';
 
 @Injectable()
 export class StudentsService {
-  constructor(private readonly studentsRepository: StudentsRepository) {}
+  constructor(
+    private readonly studentsRepository: StudentsRepository,
+    private readonly auditService: AuditService,
+  ) {}
 
-  async create(dto: CreateStudentDto): Promise<Student> {
+  async create(dto: CreateStudentDto, actorId: string): Promise<Student> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        return await this.studentsRepository.create({
+        const created = await this.studentsRepository.create({
           ...this.toData(dto),
           studentNumber: this.generateStudentNumber(),
         } as Prisma.StudentCreateInput);
+        await this.auditService.recordStudentChange(created.id, actorId, 'create', null, created);
+        return created;
       } catch (error: unknown) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
           const target = String(error.meta?.target ?? '');
@@ -61,10 +67,12 @@ export class StudentsService {
     return student;
   }
 
-  async update(id: string, dto: UpdateStudentDto): Promise<Student> {
-    await this.findOne(id);
+  async update(id: string, dto: UpdateStudentDto, actorId: string): Promise<Student> {
+    const before = await this.findOne(id);
     try {
-      return await this.studentsRepository.update(id, this.toData(dto));
+      const updated = await this.studentsRepository.update(id, this.toData(dto));
+      await this.auditService.recordStudentChange(id, actorId, 'update', before, updated);
+      return updated;
     } catch (error: unknown) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new AppError(
@@ -77,18 +85,21 @@ export class StudentsService {
     }
   }
 
-  async remove(id: string): Promise<void> {
-    await this.findOne(id);
-    await this.studentsRepository.softDelete(id);
+  async remove(id: string, actorId: string): Promise<void> {
+    const before = await this.findOne(id);
+    const archived = await this.studentsRepository.softDelete(id);
+    await this.auditService.recordStudentChange(id, actorId, 'archive', before, archived);
   }
 
-  async restore(id: string): Promise<Student> {
+  async restore(id: string, actorId: string): Promise<Student> {
     const student = await this.studentsRepository.findByIdIncludingArchived(id);
     if (!student) {
       throw new AppError(ErrorCode.StudentNotFound, 'Student was not found', HttpStatus.NOT_FOUND);
     }
     if (!student.deletedAt) return student;
-    return this.studentsRepository.restore(id);
+    const restored = await this.studentsRepository.restore(id);
+    await this.auditService.recordStudentChange(id, actorId, 'restore', student, restored);
+    return restored;
   }
 
   async dashboard() {

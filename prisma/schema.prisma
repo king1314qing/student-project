@@ -10,6 +10,15 @@ datasource db {
 enum UserRole {
   user
   admin
+  manager
+}
+
+enum AuditAction {
+  create
+  update
+  archive
+  restore
+  revert
 }
 
 enum StudentStatus {
@@ -36,6 +45,7 @@ model User {
   deletedAt       DateTime?      @map("deleted_at")
   emailVerifiedAt DateTime?      @map("email_verified_at")
   refreshTokens   RefreshToken[]
+  auditLogs       StudentAuditLog[]
 
   @@index([deletedAt])
   @@map("users")
@@ -87,10 +97,30 @@ model Student {
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
   deletedAt        DateTime?     @map("deleted_at")
+  auditLogs        StudentAuditLog[]
 
   @@index([fullName])
   @@index([status])
   @@index([className])
   @@index([deletedAt])
   @@map("students")
+}
+
+model StudentAuditLog {
+  id             String      @id @default(uuid())
+  studentId      String      @map("student_id")
+  actorId        String      @map("actor_id")
+  action         AuditAction
+  beforeData     Json?       @map("before_data")
+  afterData      Json?       @map("after_data")
+  changedFields  Json        @map("changed_fields")
+  revertedFromId String?     @map("reverted_from_id")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  student        Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  actor          User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("student_audit_logs")
 }

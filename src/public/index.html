@@ -19,7 +19,7 @@
           <label>密码<input name="password" type="password" placeholder="请输入密码" required minlength="8" /></label>
           <button class="button primary" type="submit">登录工作台</button>
         </form>
-        <p class="hint">开发环境管理员：<code>admin@example.com</code> / <code>ChangeMe123!</code></p>
+        <p class="hint">开发管理员：<code>admin@example.com</code> / <code>ChangeMe123!</code><br />管理账号：<code>manager@example.com</code> / <code>ChangeMe123!</code></p>
         <p id="login-error" class="form-error" role="alert"></p>
       </section>
     </main>
@@ -30,6 +30,7 @@
         <nav aria-label="主导航">
           <a class="nav-item active" href="#dashboard">概览</a>
           <a class="nav-item" href="#students">学生档案</a>
+          <a id="audit-nav" class="nav-item" href="#audit">变更记录</a>
         </nav>
         <div class="sidebar-footer">
           <span id="current-user">—</span>
@@ -76,6 +77,15 @@
             </table>
           </div>
           <div class="pagination"><button id="prev-page" class="button secondary" type="button">上一页</button><span id="page-info">第 1 页</span><button id="next-page" class="button secondary" type="button">下一页</button></div>
+        </section>
+        <section id="audit" class="content-card hidden">
+          <div class="section-heading"><div><h2>学生变更记录</h2><p>记录新增、修改、归档、恢复和回滚操作。</p></div><button id="refresh-audit" class="button secondary" type="button">刷新记录</button></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>时间</th><th>操作</th><th>学生</th><th>操作者</th><th>变更字段</th><th>操作</th></tr></thead>
+              <tbody id="audit-table"></tbody>
+            </table>
+          </div>
         </section>
       </section>
     </main>

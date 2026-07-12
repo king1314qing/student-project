@@ -5,6 +5,7 @@ import { StudentsService } from '../src/modules/students/students.service';
 describe('StudentsService', () => {
   let studentsService: StudentsService;
   let repository: Record<string, jest.Mock>;
+  let auditService: { recordStudentChange: jest.Mock };
 
   beforeEach(() => {
     repository = {
@@ -16,7 +17,8 @@ describe('StudentsService', () => {
       softDelete: jest.fn(),
       statusCounts: jest.fn(),
     };
-    studentsService = new StudentsService(repository as never);
+    auditService = { recordStudentChange: jest.fn().mockResolvedValue(undefined) };
+    studentsService = new StudentsService(repository as never, auditService as never);
   });
 
   it('creates a student with an allocated student number and normalized email', async () => {
@@ -26,7 +28,7 @@ describe('StudentsService', () => {
       fullName: ' 陈思远 ',
       email: ' SIYUAN.CHEN@EXAMPLE.COM ',
       className: ' 春季 A 班 ',
-    });
+    }, 'actor-1');
 
     expect(created.studentNumber).toMatch(/^STU-\d{4}-\d{6}$/);
     expect(repository.create).toHaveBeenCalledWith(
@@ -48,7 +50,7 @@ describe('StudentsService', () => {
     );
 
     await expect(
-      studentsService.create({ fullName: '陈思远', email: 'siyuan.chen@example.com' }),
+      studentsService.create({ fullName: '陈思远', email: 'siyuan.chen@example.com' }, 'actor-1'),
     ).rejects.toMatchObject({ code: ErrorCode.StudentEmailAlreadyExists });
   });
 

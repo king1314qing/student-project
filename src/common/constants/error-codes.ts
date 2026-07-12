@@ -7,6 +7,8 @@ export const ErrorCode = {
   UserEmailAlreadyExists: 'USER_EMAIL_ALREADY_EXISTS',
   StudentNotFound: 'STUDENT_NOT_FOUND',
   StudentEmailAlreadyExists: 'STUDENT_EMAIL_ALREADY_EXISTS',
+  AuditLogNotFound: 'AUDIT_LOG_NOT_FOUND',
+  AuditRevertUnavailable: 'AUDIT_REVERT_UNAVAILABLE',
   ValidationError: 'VALIDATION_ERROR',
   InternalServerError: 'INTERNAL_SERVER_ERROR',
 } as const;

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './modules/auth/auth.module';
+import { AuditModule } from './modules/audit/audit.module';
 import { StudentsModule } from './modules/students/students.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './common/database/prisma.module';
@@ -28,6 +29,7 @@ import { createAppConfig, envValidationSchema } from './config/configuration';
     PrismaModule,
     UsersModule,
     AuthModule,
+    AuditModule,
     StudentsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

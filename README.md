@@ -45,8 +45,9 @@ API 默認運行於 `http://localhost:3000`。`npm run db:seed` 只適合開發�
 
 - Email：`admin@example.com`
 - Password：`ChangeMe123!`
+- 教务管理员：`manager@example.com` / `ChangeMe123!`
 
-可在 `.env` 中使用 `SEED_ADMIN_*` 變數修改，請勿在生產環境使用預設密碼。
+可在 `.env` 中使用 `SEED_ADMIN_*` 和 `SEED_MANAGER_*` 變數修改，請勿在生產環境使用預設密碼。
 
 ## Docker 啟動方式
 
@@ -71,6 +72,7 @@ npm run dev
 | `CORS_ORIGIN` | 逗號分隔的允許來源 |
 | `POSTGRES_*` | Docker Compose PostgreSQL 設定 |
 | `SEED_ADMIN_*` | 僅開發 seed 使用的管理員資料 |
+| `SEED_MANAGER_*` | 僅開發 seed 使用的教務管理員資料 |
 
 不要提交 `.env`，不要在 log 或 API response 中輸出 secret、password hash 或 token hash。
 
@@ -172,7 +174,10 @@ Windows 环境已安装 PostgreSQL 时，可运行 `npm run dev:local` 或双击
 
 ## 学生信息登记初稿
 
-服务启动后直接访问 `http://localhost:3000`，即可使用内置的学生档案工作台。开发环境执行 `npm run db:seed` 后，可使用 `admin@example.com` / `ChangeMe123!` 登录。
+服务启动后直接访问 `http://localhost:3000`，即可使用内置的学生档案工作台。开发环境执行 `npm run db:seed` 后，可使用以下账号登录：
+
+- 管理员：`admin@example.com` / `ChangeMe123!`
+- 教务管理员：`manager@example.com` / `ChangeMe123!`
 
 初稿已提供：
 
@@ -180,7 +185,8 @@ Windows 环境已安装 PostgreSQL 时，可运行 `npm run dev:local` 或双击
 - 学生档案的新增、检索、筛选、编辑与软删除归档
 - 字段包括姓名、联系方式、监护人、入学时间、课程项目、班级、状态与备注
 - 自动生成格式为 `STU-YYYY-XXXXXX` 的学号
-- 仅管理员可写入或归档；已登录成员可读取档案
+- 管理员和教务管理员可写入或归档；已登录成员可读取档案
+- 管理员和教务管理员可在“变更记录”中查看学生新增、修改、归档、恢复和回滚记录，并还原指定的一次修改
 
 学生 API（均需 Bearer Access Token）：
 
@@ -192,3 +198,10 @@ Windows 环境已安装 PostgreSQL 时，可运行 `npm run dev:local` 或双击
 | `POST` | `/students` | 新建学生档案 | 管理员 |
 | `PATCH` | `/students/:id` | 更新学生档案 | 管理员 |
 | `DELETE` | `/students/:id` | 软删除/归档 | 管理员 |
+
+变更记录 API（管理员或教务管理员）：
+
+| Method | Path | 说明 |
+| --- | --- | --- |
+| `GET` | `/audit-logs/students?page=&pageSize=&studentId=` | 查看学生变更记录 |
+| `POST` | `/audit-logs/:id/revert` | 还原指定变更并生成新的回滚记录 |

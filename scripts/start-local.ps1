@@ -64,7 +64,7 @@ try {
     npm.cmd install
   }
   npm.cmd run db:generate
-  npm.cmd run db:migrate -- --skip-generate
+  npm.cmd run db:migrate
   npm.cmd run db:seed
   npm.cmd run dev
 }
