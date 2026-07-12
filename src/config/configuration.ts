@@ -8,6 +8,7 @@ export interface AppConfig {
   jwtRefreshSecret: string;
   jwtAccessExpiresIn: string;
   jwtRefreshExpiresIn: string;
+  auditManagerEmail: string;
 }
 
 export const envValidationSchema = Joi.object({
@@ -26,6 +27,7 @@ export const envValidationSchema = Joi.object({
   SEED_ADMIN_EMAIL: Joi.string().email().optional(),
   SEED_ADMIN_PASSWORD: Joi.string().min(8).optional(),
   SEED_ADMIN_USERNAME: Joi.string().max(80).optional(),
+  AUDIT_MANAGER_EMAIL: Joi.string().email().default('manager@example.com'),
 });
 
 export function createAppConfig(env: Record<string, string | undefined>): AppConfig {
@@ -40,5 +42,6 @@ export function createAppConfig(env: Record<string, string | undefined>): AppCon
     jwtRefreshSecret: env.JWT_REFRESH_SECRET as string,
     jwtAccessExpiresIn: env.JWT_ACCESS_EXPIRES_IN ?? '15m',
     jwtRefreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+    auditManagerEmail: env.AUDIT_MANAGER_EMAIL ?? 'manager@example.com',
   };
 }

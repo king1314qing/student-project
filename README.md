@@ -70,6 +70,7 @@ npm run dev
 | `PORT` | API port，預設 `3000` |
 | `NODE_ENV` | `development`、`test` 或 `production` |
 | `CORS_ORIGIN` | 逗號分隔的允許來源 |
+| `AUDIT_MANAGER_EMAIL` | 唯一可以查看和还原学生变更记录的教务管理员邮箱，默认 `manager@example.com` |
 | `POSTGRES_*` | Docker Compose PostgreSQL 設定 |
 | `SEED_ADMIN_*` | 僅開發 seed 使用的管理員資料 |
 | `SEED_MANAGER_*` | 僅開發 seed 使用的教務管理員資料 |
@@ -186,7 +187,7 @@ Windows 环境已安装 PostgreSQL 时，可运行 `npm run dev:local` 或双击
 - 字段包括姓名、联系方式、监护人、入学时间、课程项目、班级、状态与备注
 - 自动生成格式为 `STU-YYYY-XXXXXX` 的学号
 - 管理员和教务管理员可写入或归档；已登录成员可读取档案
-- 管理员和教务管理员可在“变更记录”中查看学生新增、修改、归档、恢复和回滚记录，并还原指定的一次修改
+- 仅 `manager@example.com` 可在“变更记录”中查看学生新增、修改、归档、恢复和回滚记录，并还原指定的一次修改
 
 学生 API（均需 Bearer Access Token）：
 
@@ -199,7 +200,7 @@ Windows 环境已安装 PostgreSQL 时，可运行 `npm run dev:local` 或双击
 | `PATCH` | `/students/:id` | 更新学生档案 | 管理员 |
 | `DELETE` | `/students/:id` | 软删除/归档 | 管理员 |
 
-变更记录 API（管理员或教务管理员）：
+变更记录 API（仅 `manager@example.com`）：
 
 | Method | Path | 说明 |
 | --- | --- | --- |

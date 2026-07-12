@@ -1,16 +1,13 @@
 import { Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Roles } from '../../common/decorators/roles.decorator';
+import { AuditManagerGuard } from '../../common/guards/audit-manager.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
 import { ListAuditLogsDto } from './dto/list-audit-logs.dto';
 import { AuditService } from './audit.service';
 import { AuthenticatedUser } from '../auth/types/authenticated-user';
 
 @Controller('audit-logs')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.admin, UserRole.manager)
+@UseGuards(JwtAuthGuard, AuditManagerGuard)
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}
 
