@@ -130,6 +130,19 @@ export class StudentsService {
       ...(dto.enrollmentDate !== undefined ? { enrollmentDate: new Date(dto.enrollmentDate) } : {}),
       ...(dto.program !== undefined ? { program: this.trimOptional(dto.program) } : {}),
       ...(dto.className !== undefined ? { className: this.trimOptional(dto.className) } : {}),
+      ...(dto.schoolName !== undefined ? { schoolName: this.trimOptional(dto.schoolName) } : {}),
+      ...(dto.gradeLevel !== undefined ? { gradeLevel: this.trimOptional(dto.gradeLevel) } : {}),
+      ...(dto.enrollmentSource !== undefined
+        ? { enrollmentSource: this.trimOptional(dto.enrollmentSource) }
+        : {}),
+      ...(dto.advisorName !== undefined ? { advisorName: this.trimOptional(dto.advisorName) } : {}),
+      ...(dto.followUpAt !== undefined ? { followUpAt: new Date(dto.followUpAt) } : {}),
+      ...(dto.learningGoals !== undefined ? { learningGoals: this.trimOptional(dto.learningGoals) } : {}),
+      ...(dto.emergencyName !== undefined ? { emergencyName: this.trimOptional(dto.emergencyName) } : {}),
+      ...(dto.emergencyPhone !== undefined ? { emergencyPhone: this.trimOptional(dto.emergencyPhone) } : {}),
+      ...(dto.emergencyRelation !== undefined
+        ? { emergencyRelation: this.trimOptional(dto.emergencyRelation) }
+        : {}),
       ...(dto.status !== undefined ? { status: dto.status } : {}),
       ...(dto.notes !== undefined ? { notes: this.trimOptional(dto.notes) } : {}),
     };

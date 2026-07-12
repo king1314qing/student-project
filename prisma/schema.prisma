@@ -72,6 +72,15 @@ model Student {
   enrollmentDate   DateTime      @default(now()) @map("enrollment_date") @db.Date
   program          String?
   className        String?       @map("class_name")
+  schoolName       String?       @map("school_name")
+  gradeLevel       String?       @map("grade_level")
+  enrollmentSource String?       @map("enrollment_source")
+  advisorName      String?       @map("advisor_name")
+  followUpAt       DateTime?     @map("follow_up_at") @db.Date
+  learningGoals    String?       @map("learning_goals")
+  emergencyName    String?       @map("emergency_name")
+  emergencyPhone   String?       @map("emergency_phone")
+  emergencyRelation String?      @map("emergency_relation")
   status           StudentStatus @default(active)
   notes            String?
   createdAt        DateTime      @default(now()) @map("created_at")

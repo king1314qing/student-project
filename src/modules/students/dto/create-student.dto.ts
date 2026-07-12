@@ -68,6 +68,50 @@ export class CreateStudentDto {
   className?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  schoolName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  gradeLevel?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  enrollmentSource?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  advisorName?: string;
+
+  @IsOptional()
+  @IsDateString()
+  followUpAt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  learningGoals?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  emergencyName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  emergencyPhone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  emergencyRelation?: string;
+
+  @IsOptional()
   @IsEnum(StudentStatus)
   status?: StudentStatus;
 
