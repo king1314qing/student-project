@@ -17,6 +17,7 @@ Thumbs.db
 !.vscode/settings.json
 *.iml
 *.tsbuildinfo
+.local-postgres/
 npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*

@@ -16,7 +16,11 @@ async function bootstrap(): Promise<void> {
   const prismaService = app.get(PrismaService);
 
   app.use(helmet());
-  app.useStaticAssets(join(__dirname, 'public'));
+  const staticAssetsPath =
+    configService.get<string>('NODE_ENV') === 'production'
+      ? join(__dirname, 'public')
+      : join(process.cwd(), 'src', 'public');
+  app.useStaticAssets(staticAssetsPath);
   app.enableCors({
     origin: configService.get<string[]>('corsOrigin', ['http://localhost:3000']),
     credentials: true,
