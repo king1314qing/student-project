@@ -166,6 +166,10 @@ docs: add project setup instructions
 - Multi-tenant support
 - OpenAPI/Swagger、CI/CD、containerized API deployment
 
+### 无 Docker 的本地启动
+
+Windows 环境已安装 PostgreSQL 时，可运行 `npm run dev:local` 或双击 `scripts/start-local.cmd`。它会建立 Git 忽略的独立开发数据库、执行 migration/seed，并在当前终端运行 API；保持该终端窗口打开后，访问 `http://localhost:3000`。
+
 ## 学生信息登记初稿
 
 服务启动后直接访问 `http://localhost:3000`，即可使用内置的学生档案工作台。开发环境执行 `npm run db:seed` 后，可使用 `admin@example.com` / `ChangeMe123!` 登录。
