@@ -15,9 +15,18 @@ async function bootstrap(): Promise<void> {
   const configService = app.get(ConfigService);
   const prismaService = app.get(PrismaService);
 
-  app.use(helmet());
+  const nodeEnv = configService.get<string>('nodeEnv', 'development');
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          upgradeInsecureRequests: nodeEnv === 'production' ? [] : null,
+        },
+      },
+    }),
+  );
   const staticAssetsPath =
-    configService.get<string>('NODE_ENV') === 'production'
+    nodeEnv === 'production'
       ? join(__dirname, 'public')
       : join(process.cwd(), 'src', 'public');
   app.useStaticAssets(staticAssetsPath, {
