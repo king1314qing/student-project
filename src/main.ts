@@ -20,7 +20,11 @@ async function bootstrap(): Promise<void> {
     configService.get<string>('NODE_ENV') === 'production'
       ? join(__dirname, 'public')
       : join(process.cwd(), 'src', 'public');
-  app.useStaticAssets(staticAssetsPath);
+  app.useStaticAssets(staticAssetsPath, {
+    setHeaders: (response) => {
+      response.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    },
+  });
   app.enableCors({
     origin: configService.get<string[]>('corsOrigin', ['http://localhost:3000']),
     credentials: true,
