@@ -5,6 +5,7 @@ import { extname, basename } from 'path';
 import { ErrorCode } from '../../common/constants/error-codes';
 import { PrismaService } from '../../common/database/prisma.service';
 import { AppError } from '../../common/errors/app-error';
+import { ObsidianSyncService } from './obsidian-sync.service';
 
 const genderLabel: Record<string, string> = {
   male: '男',
@@ -44,7 +45,10 @@ export interface UploadedStudyReport {
 
 @Injectable()
 export class KnowledgeBaseService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly obsidianSyncService: ObsidianSyncService,
+  ) {}
 
   async syncStudentProfile(student: Student) {
     const document = this.buildDocument(student);
@@ -70,6 +74,7 @@ export class KnowledgeBaseService {
       document.content,
       document.metadata as KnowledgeEntryMetadata,
     );
+    await this.obsidianSyncService.syncProfile(student, document.content);
     return knowledgeBase;
   }
 
@@ -113,6 +118,7 @@ export class KnowledgeBaseService {
         fileSize: report.fileSize,
       },
     );
+    await this.obsidianSyncService.syncStudyReport(student, report);
     return report;
   }
 
@@ -123,12 +129,13 @@ export class KnowledgeBaseService {
     const knowledgeBase = await this.syncStudentProfile(student);
     const date = this.toDateKey(attendance.date);
     const status = attendance.status === 'signedIn' ? '已签到' : '已取消签到';
+    const attendanceContent = [`# ${student.fullName} 的签到记录`, '', `- 日期：${date}`, `- 状态：${status}`].join('\n');
     await this.upsertEntry(
       knowledgeBase.id,
       'attendance',
       `attendance:${date}`,
       `${student.fullName} · 签到 · ${date}`,
-      [`# ${student.fullName} 的签到记录`, '', `- 日期：${date}`, `- 状态：${status}`].join('\n'),
+      attendanceContent,
       {
         studentId: student.id,
         studentNumber: student.studentNumber,
@@ -139,6 +146,7 @@ export class KnowledgeBaseService {
         cancelledAt: attendance.cancelledAt?.toISOString() ?? null,
       },
     );
+    await this.obsidianSyncService.syncAttendance(student, date, attendanceContent);
   }
 
   private upsertEntry(

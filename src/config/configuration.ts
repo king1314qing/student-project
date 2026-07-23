@@ -10,6 +10,7 @@ export interface AppConfig {
   jwtAccessExpiresIn: string;
   jwtRefreshExpiresIn: string;
   auditManagerEmail: string;
+  obsidianVaultPath: string;
 }
 
 export const envValidationSchema = Joi.object({
@@ -30,6 +31,7 @@ export const envValidationSchema = Joi.object({
   SEED_ADMIN_PASSWORD: Joi.string().min(6).optional(),
   SEED_ADMIN_USERNAME: Joi.string().max(80).optional(),
   AUDIT_MANAGER_EMAIL: Joi.string().email().default('301061948@qq.com'),
+  OBSIDIAN_VAULT_PATH: Joi.string().trim().allow('').optional(),
 });
 
 export function createAppConfig(env: Record<string, string | undefined>): AppConfig {
@@ -46,5 +48,6 @@ export function createAppConfig(env: Record<string, string | undefined>): AppCon
     jwtAccessExpiresIn: env.JWT_ACCESS_EXPIRES_IN ?? '15m',
     jwtRefreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN ?? '7d',
     auditManagerEmail: env.AUDIT_MANAGER_EMAIL ?? '301061948@qq.com',
+    obsidianVaultPath: env.OBSIDIAN_VAULT_PATH?.trim() ?? '',
   };
 }
