@@ -17,7 +17,11 @@ describe('KnowledgeBaseService', () => {
       studentKnowledgeEntry: { upsert: jest.fn() },
       student: { findUnique: jest.fn() },
     };
-    knowledgeBaseService = new KnowledgeBaseService(prisma as never);
+    knowledgeBaseService = new KnowledgeBaseService(prisma as never, {
+      syncProfile: jest.fn(),
+      syncStudyReport: jest.fn(),
+      syncAttendance: jest.fn(),
+    } as never);
   });
 
   it('adds a text study report to the student knowledge base', async () => {
