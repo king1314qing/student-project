@@ -14,6 +14,13 @@ export class UsersRepository {
     return this.prisma.user.findFirst({ where: { id, deletedAt: null } });
   }
 
+  findMany(): Promise<User[]> {
+    return this.prisma.user.findMany({
+      where: { deletedAt: null },
+      orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
   create(data: Prisma.UserCreateInput): Promise<User> {
     return this.prisma.user.create({ data });
   }

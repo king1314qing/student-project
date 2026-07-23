@@ -16,10 +16,9 @@
         <p class="muted">集中维护学生档案、监护人资料与入学状态。</p>
         <form id="login-form" class="form-stack">
           <label>邮箱<input name="email" type="email" placeholder="admin@example.com" required /></label>
-          <label>密码<input name="password" type="password" placeholder="请输入密码" required minlength="8" /></label>
+          <label>密码<input name="password" type="password" placeholder="请输入密码" required minlength="6" /></label>
           <button class="button primary" type="submit">登录工作台</button>
         </form>
-        <p class="hint">开发管理员：<code>admin@example.com</code> / <code>ChangeMe123!</code><br />管理账号：<code>manager@example.com</code> / <code>ChangeMe123!</code></p>
         <p id="login-error" class="form-error" role="alert"></p>
       </section>
     </main>
@@ -29,8 +28,11 @@
         <div class="logo"><img src="/assets/jiuke-zhikao.jpg" alt="九科智考" /><strong>九科智考</strong></div>
         <nav aria-label="主导航">
           <a class="nav-item active" href="#dashboard">概览</a>
+          <a class="nav-item" href="#visits">学生来访登记</a>
           <a class="nav-item" href="#students">学生档案</a>
+          <a class="nav-item" href="#attendance">签到表</a>
           <a id="audit-nav" class="nav-item" href="#audit">变更记录</a>
+          <a id="accounts-nav" class="nav-item" href="#accounts">账号管理</a>
         </nav>
         <div class="sidebar-footer">
           <span id="current-user">—</span>
@@ -52,6 +54,26 @@
           <article class="metric-card accent-blue"><span>在读</span><strong id="metric-active">—</strong></article>
           <article class="metric-card accent-amber"><span>意向报名</span><strong id="metric-prospective">—</strong></article>
           <article class="metric-card accent-green"><span>已结业</span><strong id="metric-graduated">—</strong></article>
+        </section>
+
+        <section id="visits" class="content-card hidden">
+          <div class="section-heading"><div><h2>学生来访登记</h2><p>请选择初中生或高中生表格；文字可填写，升学目标可勾选。</p></div><span id="visit-count" class="count-chip">已登记 0 条</span></div>
+          <form id="visit-form" class="visit-form">
+            <div class="form-grid">
+              <label>登记表类型 <b>*</b><select id="visit-student-level" name="studentLevel"><option value="middleSchool">初中学生信息登记表</option><option value="highSchool">高中学生信息登记表</option></select></label>
+              <label>学生姓名 <b>*</b><input name="studentName" required maxlength="100" /></label>
+              <label>就读学校<input name="schoolName" maxlength="160" /></label>
+              <label>家长号码<input name="guardianPhone" maxlength="30" inputmode="tel" /></label>
+              <fieldset id="middle-school-goals" class="visit-goals full-width"><legend>升学目标 <b>*</b></legend><label><input type="checkbox" name="admissionGoals" value="职业高中" />职业高中</label><label><input type="checkbox" name="admissionGoals" value="普通高中" />普通高中</label><label><input type="checkbox" name="admissionGoals" value="桐高" />桐高</label></fieldset>
+              <fieldset id="high-school-goals" class="visit-goals full-width hidden"><legend>升学目标 <b>*</b></legend><label><input type="checkbox" name="admissionGoals" value="普通专科" />普通专科</label><label><input type="checkbox" name="admissionGoals" value="普通本科" />普通本科</label><label><input type="checkbox" name="admissionGoals" value="211/985" />211/985</label></fieldset>
+              <label class="full-width">学生升学目标学校名称<input name="targetSchoolName" maxlength="160" /></label>
+              <section id="visit-learning-profile" class="visit-learning-profile full-width" aria-label="学生学情信息"></section>
+            </div>
+            <p id="visit-form-error" class="form-error" role="alert"></p>
+            <div class="visit-form-actions"><button class="button primary" type="submit">完成登记</button></div>
+          </form>
+          <div class="visit-records-heading"><div><h3>已登记</h3><p>可按姓名、学校、家长号码或目标学校查询。</p></div><label class="search-field"><span>⌕</span><input id="visit-search-input" type="search" placeholder="查询已登记学生" /></label></div>
+          <div class="table-wrap"><table><thead><tr><th>登记时间</th><th>类型</th><th>学生</th><th>就读学校</th><th>家长号码</th><th>升学目标</th><th>目标学校</th><th>学生学情信息</th></tr></thead><tbody id="visits-table"></tbody></table></div>
         </section>
 
         <section id="students" class="content-card">
@@ -78,6 +100,24 @@
           </div>
           <div class="pagination"><button id="prev-page" class="button secondary" type="button">上一页</button><span id="page-info">第 1 页</span><button id="next-page" class="button secondary" type="button">下一页</button></div>
         </section>
+        <section id="attendance" class="content-card hidden">
+          <div class="section-heading">
+            <div><h2>月度签到表</h2><p>点击学生对应日期进行签到，再次点击可标记为已取消。</p></div>
+            <span id="attendance-count" class="count-chip">—</span>
+          </div>
+          <div class="attendance-toolbar">
+            <button id="attendance-prev" class="button secondary" type="button">上个月</button>
+            <label class="attendance-month-label">签到月份<input id="attendance-month" type="month" /></label>
+            <button id="attendance-next" class="button secondary" type="button">下个月</button>
+            <button id="refresh-attendance" class="button secondary" type="button">刷新</button>
+          </div>
+          <div class="table-wrap">
+            <table class="attendance-table">
+              <thead id="attendance-head"></thead>
+              <tbody id="attendance-table"></tbody>
+            </table>
+          </div>
+        </section>
         <section id="audit" class="content-card hidden">
           <div class="section-heading"><div><h2>学生变更记录</h2><p>记录新增、修改、归档、恢复和回滚操作。</p></div><button id="refresh-audit" class="button secondary" type="button">刷新记录</button></div>
           <div class="table-wrap">
@@ -87,8 +127,29 @@
             </table>
           </div>
         </section>
+        <section id="accounts" class="content-card hidden">
+          <header class="section-heading">
+            <div><p class="eyebrow">ACCOUNT ACCESS</p><h2>账号管理</h2><p>管理员可创建账号，并设置可修改或仅查阅权限。</p></div>
+            <button id="new-account-button" class="button primary" type="button">+ 添加账号</button>
+          </header>
+          <div class="table-wrap"><table><thead><tr><th>姓名</th><th>账号</th><th>权限</th><th>创建时间</th></tr></thead><tbody id="accounts-table"></tbody></table></div>
+        </section>
       </section>
     </main>
+
+    <div id="account-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="account-form-title">
+      <div class="modal-card compact-modal">
+        <div class="modal-heading"><div><p class="eyebrow">NEW ACCOUNT</p><h2 id="account-form-title">添加账号</h2></div><button id="close-account-modal" class="icon-button" type="button" aria-label="关闭">×</button></div>
+        <form id="account-form" class="form-stack">
+          <label>姓名<input name="username" maxlength="80" placeholder="例如：张老师" /></label>
+          <label>账号（邮箱）<input name="email" type="email" required /></label>
+          <label>初始密码<input name="password" type="password" minlength="8" maxlength="128" required /></label>
+          <label>权限<select name="role" required><option value="editor">可修改：可新增、修改学生资料、签到和上传报告</option><option value="viewer">可查阅：仅可查看</option></select></label>
+          <p id="account-form-error" class="form-error" role="alert"></p>
+          <div class="modal-actions"><button id="cancel-account-modal" class="button secondary" type="button">取消</button><button class="button primary" type="submit">创建账号</button></div>
+        </form>
+      </div>
+    </div>
 
     <div id="student-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="student-form-title">
       <div class="modal-card">
@@ -121,12 +182,18 @@
             <label class="full-width">学习目标<textarea name="learningGoals" rows="2" maxlength="1000" placeholder="例如：提升数学基础，准备期末考试"></textarea></label>
             <label class="full-width">备注<textarea name="notes" rows="3" maxlength="2000" placeholder="仅登记与教务服务直接相关的信息"></textarea></label>
           </div>
+          <div id="study-report-upload" class="study-report-upload hidden">
+            <div><strong>当日学习报告</strong><p>支持 TXT、Markdown、CSV、JSON、LOG 文件，上传后会加入该学生知识库。</p></div>
+            <div class="study-report-actions"><input id="study-report-file" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" /><button id="upload-study-report" class="button secondary" type="button">上传并加入知识库</button></div>
+            <p id="study-report-status" class="form-hint" role="status"></p>
+          </div>
           <p id="student-form-error" class="form-error" role="alert"></p>
           <div class="modal-actions"><button id="cancel-modal" class="button secondary" type="button">取消</button><button class="button primary" type="submit">保存档案</button></div>
         </form>
       </div>
     </div>
     <div id="toast" class="toast hidden" role="status"></div>
+    <script src="/attendance.js?v=20260714" defer></script>
     <script src="/app.js?v=20260714" defer></script>
   </body>
 </html>

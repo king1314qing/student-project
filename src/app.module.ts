@@ -4,7 +4,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './modules/auth/auth.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
 import { StudentsModule } from './modules/students/students.module';
+import { StudentVisitsModule } from './modules/student-visits/student-visits.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './common/database/prisma.module';
 import { RequestIdMiddleware } from './common/middlewares/request-id.middleware';
@@ -31,6 +33,8 @@ import { createAppConfig, envValidationSchema } from './config/configuration';
     AuthModule,
     AuditModule,
     StudentsModule,
+    StudentVisitsModule,
+    AttendanceModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

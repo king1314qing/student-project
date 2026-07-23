@@ -12,9 +12,9 @@ export class AuditManagerGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
     const user = request.user;
-    const auditManagerEmail = this.configService.get<string>('auditManagerEmail', 'manager@example.com');
+    const auditManagerEmail = this.configService.get<string>('auditManagerEmail', '301061948@qq.com');
 
-    if (!user || user.role !== UserRole.manager || user.email !== auditManagerEmail) {
+    if (!user || user.role !== UserRole.admin || user.email !== auditManagerEmail) {
       throw new AppError(ErrorCode.AuthForbidden, 'Only the designated audit manager can access audit logs', 403);
     }
     return true;

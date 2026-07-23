@@ -50,8 +50,9 @@ async function bootstrap(): Promise<void> {
   await prismaService.enableShutdownHooks(app);
 
   const port = configService.get<number>('port', 3000);
-  await app.listen(port);
-  console.log(`Student management API listening on port ${port}`);
+  const host = configService.get<string>('host', '0.0.0.0');
+  await app.listen(port, host);
+  console.log(`Student management API listening on http://${host}:${port}`);
 }
 
 void bootstrap();

@@ -6,6 +6,7 @@ describe('StudentsService', () => {
   let studentsService: StudentsService;
   let repository: Record<string, jest.Mock>;
   let auditService: { recordStudentChange: jest.Mock };
+  let knowledgeBaseService: { syncStudentProfile: jest.Mock; findByStudentId: jest.Mock };
 
   beforeEach(() => {
     repository = {
@@ -18,7 +19,11 @@ describe('StudentsService', () => {
       statusCounts: jest.fn(),
     };
     auditService = { recordStudentChange: jest.fn().mockResolvedValue(undefined) };
-    studentsService = new StudentsService(repository as never, auditService as never);
+    knowledgeBaseService = {
+      syncStudentProfile: jest.fn().mockResolvedValue(undefined),
+      findByStudentId: jest.fn(),
+    };
+    studentsService = new StudentsService(repository as never, auditService as never, knowledgeBaseService as never);
   });
 
   it('creates a student with an allocated student number and normalized email', async () => {
@@ -38,6 +43,7 @@ describe('StudentsService', () => {
         className: '春季 A 班',
       }),
     );
+    expect(knowledgeBaseService.syncStudentProfile).toHaveBeenCalledWith(expect.objectContaining({ id: 'student-1' }));
   });
 
   it('rejects duplicate student email', async () => {

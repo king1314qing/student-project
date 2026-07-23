@@ -4,6 +4,7 @@ import { ErrorCode } from '../../common/constants/error-codes';
 import { PrismaService } from '../../common/database/prisma.service';
 import { AppError } from '../../common/errors/app-error';
 import { ListAuditLogsDto } from './dto/list-audit-logs.dto';
+import { KnowledgeBaseService } from '../knowledge-base/knowledge-base.service';
 
 type SnapshotValue = string | number | null;
 export type StudentSnapshot = Record<string, SnapshotValue>;
@@ -39,7 +40,10 @@ const AUDITABLE_FIELDS = [
 
 @Injectable()
 export class AuditService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly knowledgeBaseService: KnowledgeBaseService,
+  ) {}
 
   async recordStudentChange(
     studentId: string,
@@ -123,6 +127,7 @@ export class AuditService {
         snapshotStudent(after),
         log.id,
       );
+      await this.knowledgeBaseService.syncStudentProfile(after);
       return { student: after, auditLogId: auditLog.id };
     });
   }

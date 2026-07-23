@@ -11,6 +11,8 @@ enum UserRole {
   user
   admin
   manager
+  editor
+  viewer
 }
 
 enum AuditAction {
@@ -32,6 +34,22 @@ enum Gender {
   male
   female
   undisclosed
+}
+
+enum AttendanceStatus {
+  signedIn
+  cancelled
+}
+
+enum KnowledgeEntrySource {
+  profile
+  studyReport
+  attendance
+}
+
+enum VisitStudentLevel {
+  middleSchool
+  highSchool
 }
 
 model User {
@@ -98,12 +116,95 @@ model Student {
   updatedAt        DateTime      @updatedAt @map("updated_at")
   deletedAt        DateTime?     @map("deleted_at")
   auditLogs        StudentAuditLog[]
+  knowledgeBase    StudentKnowledgeBase?
+  attendances      StudentAttendance[]
 
   @@index([fullName])
   @@index([status])
   @@index([className])
   @@index([deletedAt])
   @@map("students")
+}
+
+model StudentKnowledgeBase {
+  id        String   @id @default(uuid())
+  studentId String   @unique @map("student_id")
+  title     String
+  content   String   @db.Text
+  metadata  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studyReports StudentStudyReport[]
+  entries      StudentKnowledgeEntry[]
+
+  @@index([updatedAt])
+  @@map("student_knowledge_bases")
+}
+
+model StudentKnowledgeEntry {
+  id              String               @id @default(uuid())
+  knowledgeBaseId String               @map("knowledge_base_id")
+  source          KnowledgeEntrySource
+  sourceKey       String               @map("source_key")
+  title           String
+  content         String               @db.Text
+  metadata        Json
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  knowledgeBase   StudentKnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+  @@unique([knowledgeBaseId, sourceKey])
+  @@index([knowledgeBaseId, source, updatedAt])
+  @@map("student_knowledge_entries")
+}
+
+model StudentStudyReport {
+  id              String             @id @default(uuid())
+  knowledgeBaseId String             @map("knowledge_base_id")
+  reportDate      DateTime           @map("report_date") @db.Date
+  fileName        String             @map("file_name")
+  mimeType        String             @map("mime_type")
+  fileSize        Int                @map("file_size")
+  content         String             @db.Text
+  createdAt       DateTime           @default(now()) @map("created_at")
+  knowledgeBase   StudentKnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+  @@index([knowledgeBaseId, reportDate])
+  @@map("student_study_reports")
+}
+
+model StudentAttendance {
+  id          String           @id @default(uuid())
+  studentId   String           @map("student_id")
+  date        DateTime         @db.Date
+  status      AttendanceStatus @default(signedIn)
+  signedAt    DateTime?        @map("signed_at")
+  cancelledAt DateTime?        @map("cancelled_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  student     Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
+  @@index([date, status])
+  @@map("student_attendances")
+}
+
+model StudentVisitRegistration {
+  id               String            @id @default(uuid())
+  studentLevel     VisitStudentLevel @map("student_level")
+  studentName      String             @map("student_name")
+  schoolName       String?            @map("school_name")
+  guardianPhone    String?            @map("guardian_phone")
+  admissionGoals   Json               @map("admission_goals")
+  targetSchoolName String?            @map("target_school_name")
+  learningProfile  Json               @map("learning_profile")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  @@index([studentLevel, createdAt])
+  @@index([studentName])
+  @@map("student_visit_registrations")
 }
 
 model StudentAuditLog {

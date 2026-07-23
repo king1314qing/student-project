@@ -9,25 +9,24 @@ async function main(): Promise<void> {
     throw new Error('Refusing to run seed in production');
   }
 
-  const email = (process.env.SEED_ADMIN_EMAIL ?? 'admin@example.com').trim().toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD ?? 'ChangeMe123!';
+  const email = (process.env.SEED_ADMIN_EMAIL ?? '301061948@qq.com').trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD ?? '8061680';
   const username = process.env.SEED_ADMIN_USERNAME ?? 'Administrator';
-  const managerEmail = (process.env.SEED_MANAGER_EMAIL ?? 'manager@example.com').trim().toLowerCase();
-  const managerPassword = process.env.SEED_MANAGER_PASSWORD ?? 'ChangeMe123!';
-  const managerUsername = process.env.SEED_MANAGER_USERNAME ?? 'Student Manager';
   const passwordHash = await bcrypt.hash(password, 12);
-  const managerPasswordHash = await bcrypt.hash(managerPassword, 12);
+
+  await prisma.user.updateMany({
+    where: { role: UserRole.admin, email: { not: email }, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  await prisma.user.updateMany({
+    where: { email: 'manager@example.com', deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
 
   await prisma.user.upsert({
     where: { email },
     update: { passwordHash, username, role: UserRole.admin, deletedAt: null },
     create: { email, passwordHash, username, role: UserRole.admin },
-  });
-
-  await prisma.user.upsert({
-    where: { email: managerEmail },
-    update: { passwordHash: managerPasswordHash, username: managerUsername, role: UserRole.manager, deletedAt: null },
-    create: { email: managerEmail, passwordHash: managerPasswordHash, username: managerUsername, role: UserRole.manager },
   });
 
   const samples = [
@@ -97,7 +96,6 @@ async function main(): Promise<void> {
   }
 
   console.log(`Seeded development administrator: ${email}`);
-  console.log(`Seeded development manager: ${managerEmail}`);
   console.log(`Seeded ${samples.length} sample student records`);
 }
 

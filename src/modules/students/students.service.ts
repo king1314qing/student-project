@@ -7,12 +7,15 @@ import { CreateStudentDto } from './dto/create-student.dto';
 import { ListStudentsDto } from './dto/list-students.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { StudentsRepository } from './students.repository';
+import { KnowledgeBaseService } from '../knowledge-base/knowledge-base.service';
+import { UploadedStudyReport } from '../knowledge-base/knowledge-base.service';
 
 @Injectable()
 export class StudentsService {
   constructor(
     private readonly studentsRepository: StudentsRepository,
     private readonly auditService: AuditService,
+    private readonly knowledgeBaseService: KnowledgeBaseService,
   ) {}
 
   async create(dto: CreateStudentDto, actorId: string): Promise<Student> {
@@ -22,6 +25,7 @@ export class StudentsService {
           ...this.toData(dto),
           studentNumber: this.generateStudentNumber(),
         } as Prisma.StudentCreateInput);
+        await this.knowledgeBaseService.syncStudentProfile(created);
         await this.auditService.recordStudentChange(created.id, actorId, 'create', null, created);
         return created;
       } catch (error: unknown) {
@@ -71,6 +75,7 @@ export class StudentsService {
     const before = await this.findOne(id);
     try {
       const updated = await this.studentsRepository.update(id, this.toData(dto));
+      await this.knowledgeBaseService.syncStudentProfile(updated);
       await this.auditService.recordStudentChange(id, actorId, 'update', before, updated);
       return updated;
     } catch (error: unknown) {
@@ -88,6 +93,7 @@ export class StudentsService {
   async remove(id: string, actorId: string): Promise<void> {
     const before = await this.findOne(id);
     const archived = await this.studentsRepository.softDelete(id);
+    await this.knowledgeBaseService.syncStudentProfile(archived);
     await this.auditService.recordStudentChange(id, actorId, 'archive', before, archived);
   }
 
@@ -98,8 +104,19 @@ export class StudentsService {
     }
     if (!student.deletedAt) return student;
     const restored = await this.studentsRepository.restore(id);
+    await this.knowledgeBaseService.syncStudentProfile(restored);
     await this.auditService.recordStudentChange(id, actorId, 'restore', student, restored);
     return restored;
+  }
+
+  async knowledgeBase(id: string) {
+    const student = await this.findOne(id);
+    const document = await this.knowledgeBaseService.findByStudentId(id);
+    return document ?? this.knowledgeBaseService.syncStudentProfile(student);
+  }
+
+  uploadStudyReport(id: string, file: UploadedStudyReport) {
+    return this.findOne(id).then((student) => this.knowledgeBaseService.addStudyReport(student, file));
   }
 
   async dashboard() {
